@@ -6,6 +6,8 @@ Wants=network-online.target
 [Service]
 Type=simple
 Environment=HWCLOUD_HOME=/opt/hwcloud-demo
+Environment=HOME=/root
+Environment=XDG_CACHE_HOME=/root/.cache
 Environment=PLAYWRIGHT_DRIVER_PATH=/opt/hwcloud-demo/playwright-driver
 Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/hwcloud-demo/browsers
 # DISPLAY 必须设置：面板里的 Star / 活动报名 / 提 Issue 都要有头浏览器。

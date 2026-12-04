@@ -391,6 +391,7 @@ build_project() {
     # 这里写一个包装脚本，把所有运行环境都补齐，再 exec 真正的二进制。
     cat > /usr/local/bin/hwcloud <<WRAPPER
 #!/usr/bin/env bash
+export HOME="\${HOME:-/root}"
 export HWCLOUD_HOME="$INSTALL_DIR"
 # 新版安装把浏览器放在 $INSTALL_DIR/browsers；旧版可能还在
 # /root/.cache/ms-playwright。哪个存在就用哪个，避免 CLI 找不到浏览器。
@@ -493,6 +494,8 @@ Requires=hwcloud-xvfb.service
 Type=simple
 WorkingDirectory=$INSTALL_DIR
 Environment=DISPLAY=:99
+Environment=HOME=/root
+Environment=XDG_CACHE_HOME=/root/.cache
 Environment=PYTHONUNBUFFERED=1
 ExecStart=$INSTALL_DIR/venv/bin/python $INSTALL_DIR/camoufox_server.py
 Restart=always
@@ -528,6 +531,9 @@ Requires=hwcloud-xvfb.service
 Type=simple
 WorkingDirectory=$INSTALL_DIR
 Environment=DISPLAY=:99
+# systemd 不保证设置 HOME；playwright-go 取默认缓存目录时会报 $HOME is not defined
+Environment=HOME=/root
+Environment=XDG_CACHE_HOME=/root/.cache
 Environment=HWCLOUD_HOME=$INSTALL_DIR
 Environment=PLAYWRIGHT_BROWSERS_PATH=$INSTALL_DIR/browsers
 # 首次运行浏览器任务时 playwright-go 需要下载 driver：

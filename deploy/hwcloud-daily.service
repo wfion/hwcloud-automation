@@ -8,6 +8,8 @@ Conflicts=hwcloud-weekly.service
 
 [Service]
 Type=oneshot
+Environment=HOME=/root
+Environment=XDG_CACHE_HOME=/root/.cache
 ExecStart=/usr/local/bin/hwcloud-daily.sh
 User=root
 # 4 个账号 × 单号限时 20 分钟 + 每号最多 3 分钟随机延时 ≈ 最坏 92 分钟。

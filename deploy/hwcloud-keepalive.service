@@ -5,6 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+Environment=HOME=/root
+Environment=XDG_CACHE_HOME=/root/.cache
 ExecStart=/usr/local/bin/hwcloud-keepalive.sh
 User=root
 # 必须有启动超时：Type=oneshot 没有超时的话，一次卡死的浏览器

@@ -6,6 +6,8 @@ Wants=network-online.target
 [Service]
 Type=simple
 Environment=HWCLOUD_HOME=/opt/hwcloud-demo
+Environment=HOME=/root
+Environment=XDG_CACHE_HOME=/root/.cache
 Environment=HWCLOUD_INTERVAL=600
 Environment=PLAYWRIGHT_DRIVER_PATH=/opt/hwcloud-demo/playwright-driver
 Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/hwcloud-demo/browsers

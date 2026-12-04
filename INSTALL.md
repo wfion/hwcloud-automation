@@ -318,6 +318,27 @@ sudo /usr/local/go/bin/go build -trimpath -ldflags="-s -w" -o bin/hwcloud ./cmd/
 sudo systemctl restart hwcloud-console
 ```
 
+### 0.3 面板登录报 `could not get user home directory: $HOME is not defined`
+
+**原因**: systemd 服务默认不保证设置 `HOME`，而 playwright-go 初始化时要靠
+`$HOME` 找驱动缓存目录。
+
+**解决**: 给服务补上 `HOME` 和 `XDG_CACHE_HOME`：
+
+```bash
+sudo mkdir -p /etc/systemd/system/hwcloud-console.service.d
+sudo tee /etc/systemd/system/hwcloud-console.service.d/home.conf >/dev/null <<'EOF'
+[Service]
+Environment=HOME=/root
+Environment=XDG_CACHE_HOME=/root/.cache
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl restart hwcloud-console
+```
+
+新版安装脚本生成的 unit 已自带这两项，重新安装或重新生成服务即可。
+
 ### 1. 安装失败：内存不足
 
 **症状**: 编译或安装浏览器时失败
