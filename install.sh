@@ -382,10 +382,19 @@ build_project() {
     /usr/local/go/bin/go mod download
 
     # 编译
+    mkdir -p "$INSTALL_DIR/go/bin"
+    local tmp_bin="$INSTALL_DIR/go/bin/.hwcloud.new"
+    rm -f "$tmp_bin"
     /usr/local/go/bin/go build -trimpath -ldflags="-s -w" \
-        -o "$INSTALL_DIR/go/bin/hwcloud" ./cmd/hwcloud
+        -o "$tmp_bin" ./cmd/hwcloud
 
-    chmod +x "$INSTALL_DIR/go/bin/hwcloud"
+    chmod +x "$tmp_bin"
+    # 不要直接覆盖正在运行的二进制：先删掉异常的旧路径（可能是目录），
+    # 再用 mv 原子替换，避免 "build output ... already exists / text file busy"
+    if [ -d "$INSTALL_DIR/go/bin/hwcloud" ]; then
+        rm -rf "$INSTALL_DIR/go/bin/hwcloud"
+    fi
+    mv -f "$tmp_bin" "$INSTALL_DIR/go/bin/hwcloud"
 
     # 安装 hwcloud 命令。
     # 不能只做软链：交互式 CLI 的 shell 环境没有 systemd 里的

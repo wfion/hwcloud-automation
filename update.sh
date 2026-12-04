@@ -141,9 +141,11 @@ deploy_binary() {
     systemctl stop hwcloud-console.service
 
     # 替换二进制文件
-    cp /tmp/hwcloud.new "$INSTALL_DIR/go/bin/hwcloud"
+    if [ -d "$INSTALL_DIR/go/bin/hwcloud" ]; then
+        rm -rf "$INSTALL_DIR/go/bin/hwcloud"
+    fi
+    mv -f /tmp/hwcloud.new "$INSTALL_DIR/go/bin/hwcloud"
     chmod +x "$INSTALL_DIR/go/bin/hwcloud"
-    rm /tmp/hwcloud.new
 
     success "新版本已部署"
 }

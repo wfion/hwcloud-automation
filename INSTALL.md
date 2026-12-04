@@ -401,6 +401,39 @@ ss -lntp | grep 6080
 
 然后刷新面板，再点「浏览器中登录」。
 
+### 0.5 重新安装/编译报 `build output ... already exists and is not an object file`
+
+**原因**: 旧安装脚本直接把 `go build -o` 指向正在运行的
+`/opt/hwcloud-demo/go/bin/hwcloud`。目标文件正在被服务占用，或者该路径是异常目录时，
+Go 会拒绝覆盖，安装脚本随后退出，8899 就不可访问了。
+
+**解决**: 停止服务，先确认路径类型，再编译到临时文件后原子替换：
+
+```bash
+sudo systemctl stop hwcloud-console
+
+ls -ld /opt/hwcloud-demo/go/bin /opt/hwcloud-demo/go/bin/hwcloud
+# 如果 /opt/hwcloud-demo/go/bin/hwcloud 是目录，先删除：
+# sudo rm -rf /opt/hwcloud-demo/go/bin/hwcloud
+
+sudo mkdir -p /opt/hwcloud-demo/go/bin
+cd /opt/hwcloud-demo/go
+
+sudo env \
+  GOPROXY='https://goproxy.cn|https://mirrors.aliyun.com/goproxy/|direct' \
+  GOTOOLCHAIN=local \
+  /usr/local/go/bin/go build -trimpath -ldflags="-s -w" \
+  -o /tmp/hwcloud.new ./cmd/hwcloud
+
+sudo chmod +x /tmp/hwcloud.new
+sudo mv -f /tmp/hwcloud.new /opt/hwcloud-demo/go/bin/hwcloud
+
+sudo systemctl start hwcloud-console
+sudo systemctl status hwcloud-console --no-pager
+```
+
+新版安装脚本已改成「先编译到临时文件，再 mv 替换」，不会再踩这个问题。
+
 ### 1. 安装失败：内存不足
 
 **症状**: 编译或安装浏览器时失败
