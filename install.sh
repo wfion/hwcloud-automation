@@ -11,13 +11,13 @@
 #   - 启动服务
 #
 # 使用方法：
-#   curl -fsSL https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/wfion/hwcloud-automation/main/install.sh | bash
 #
 # 大陆服务器如果 raw.githubusercontent.com 打不开，可改走 gh-proxy：
-#   curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main/install.sh | bash
+#   curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/wfion/hwcloud-automation/main/install.sh | bash
 #
 # 或者：
-#   wget -qO- https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main/install.sh | bash
+#   wget -qO- https://raw.githubusercontent.com/wfion/hwcloud-automation/main/install.sh | bash
 #
 
 set -euo pipefail
@@ -32,7 +32,8 @@ NC='\033[0m' # No Color
 
 # 配置变量
 INSTALL_DIR="/opt/hwcloud-demo"
-REPO_URL="${REPO_URL:-https://github.com/qiandali1999/hwcloud-automation.git}"
+REPO_URL="${REPO_URL:-https://github.com/wfion/hwcloud-automation.git}"
+REPO_BRANCH="${REPO_BRANCH:-main}"
 SERVICE_PORT="8899"
 
 # 注意：必须与 go/go.mod 里声明的 Go 版本一致（当前 go 1.23.1）。
@@ -330,21 +331,21 @@ clone_repository() {
     if [ -d "$INSTALL_DIR/.git" ]; then
         warn "项目目录已存在，拉取最新代码..."
         cd "$INSTALL_DIR"
-        if ! git pull --ff-only origin main; then
+        if ! git pull --ff-only origin "$REPO_BRANCH"; then
             warn "直连 GitHub 拉取失败，尝试 gh-proxy 镜像..."
             git remote set-url origin "${GH_PROXY%/}/${REPO_URL}" || true
-            git pull --ff-only origin main || die "拉取代码失败，请检查网络或设置 GH_PROXY"
+            git pull --ff-only origin "$REPO_BRANCH" || die "拉取代码失败，请检查网络或设置 GH_PROXY"
             git remote set-url origin "$REPO_URL" || true
         fi
     else
         rm -rf "$INSTALL_DIR"
-        if ! git clone "$REPO_URL" "$INSTALL_DIR"; then
+        if ! git clone --branch "$REPO_BRANCH" "$REPO_URL" "$INSTALL_DIR"; then
             warn "直连 GitHub 克隆失败，改走大陆 gh-proxy 镜像..."
             local mirror ok=0
             for mirror in "$GH_PROXY" "$GH_PROXY_FALLBACK"; do
-                info "尝试: ${mirror%/}/${REPO_URL}"
+                info "尝试: ${mirror%/}/${REPO_URL} (分支 $REPO_BRANCH)"
                 rm -rf "$INSTALL_DIR"
-                if git clone "${mirror%/}/${REPO_URL}" "$INSTALL_DIR"; then
+                if git clone --branch "$REPO_BRANCH" "${mirror%/}/${REPO_URL}" "$INSTALL_DIR"; then
                     ok=1
                     # 把 origin 还原成官方地址，后续 update.sh 仍按原逻辑工作
                     git -C "$INSTALL_DIR" remote set-url origin "$REPO_URL" || true
@@ -377,6 +378,9 @@ build_project() {
         -o "$INSTALL_DIR/go/bin/hwcloud" ./cmd/hwcloud
 
     chmod +x "$INSTALL_DIR/go/bin/hwcloud"
+
+    # 放到 PATH，安装后可以直接执行 hwcloud login / check / serve 等命令
+    ln -sfn "$INSTALL_DIR/go/bin/hwcloud" /usr/local/bin/hwcloud
 
     local file_size=$(du -h "$INSTALL_DIR/go/bin/hwcloud" | cut -f1)
     success "程序编译完成 (大小: $file_size)"
@@ -595,7 +599,7 @@ show_completion() {
    3. 添加华为云账号开始使用
 
 📖 文档地址:
-   • GitHub: https://github.com/qiandali1999/hwcloud-automation
+   • GitHub: https://github.com/wfion/hwcloud-automation
    • 更新文档: $INSTALL_DIR/UI-UPDATE.md
 
 💡 提示:

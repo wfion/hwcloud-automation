@@ -51,24 +51,24 @@ sudo -E bash install.sh
 ### 方法一：使用 curl
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/wfion/hwcloud-automation/main/install.sh | sudo bash
 ```
 
 ### 方法二：使用 wget
 
 ```bash
-wget -qO- https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main/install.sh | sudo bash
+wget -qO- https://raw.githubusercontent.com/wfion/hwcloud-automation/main/install.sh | sudo bash
 ```
 
 > 大陆服务器若无法访问 `raw.githubusercontent.com`，在 URL 前加
 > `https://gh-proxy.com/` 即可，例如：
-> `curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main/install.sh | sudo bash`
+> `curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/wfion/hwcloud-automation/main/install.sh | sudo bash`
 
 ### 方法三：手动下载执行
 
 ```bash
 # 下载脚本
-wget https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main/install.sh
+wget https://raw.githubusercontent.com/wfion/hwcloud-automation/main/install.sh
 
 # 添加执行权限
 chmod +x install.sh
@@ -129,6 +129,18 @@ http://你的服务器IP:8899
 ```
 
 **重要**: 首次访问请使用 `Ctrl+Shift+R` 强制刷新浏览器。
+
+### 命令行（可选）
+
+安装脚本会把程序软链到 `/usr/local/bin/hwcloud`，安装完成后可直接执行：
+
+```bash
+hwcloud --help
+hwcloud login
+hwcloud check
+```
+
+如果提示 `hwcloud: command not found`，见下方「常见问题」第 0 条。
 
 ### 2. 创建管理员账号
 
@@ -215,6 +227,30 @@ sudo systemctl start hwcloud-xvfb hwcloud-vnc hwcloud-camoufox hwcloud-console
 ```
 
 ## 🔧 常见问题
+
+### 0. 提示 `hwcloud: command not found`
+
+**症状**: 安装完成后执行 `hwcloud login`，zsh/bash 提示找不到命令。
+
+**原因**: `hwcloud` 二进制在 `/opt/hwcloud-demo/go/bin/hwcloud`，旧版安装脚本没有把它放进 PATH。
+
+**解决方案**:
+
+```bash
+# 先确认文件存在
+ls -l /opt/hwcloud-demo/go/bin/hwcloud
+
+# 创建软链（新版 install.sh 会自动做这一步）
+sudo ln -sfn /opt/hwcloud-demo/go/bin/hwcloud /usr/local/bin/hwcloud
+
+# 刷新 shell 命令缓存；或者直接重开终端
+hash -r
+
+hwcloud --help
+```
+
+如果 `ls` 看不到文件，说明安装/编译没有成功，先看安装日志或执行：
+`cd /opt/hwcloud-demo/go && sudo /usr/local/go/bin/go build -o bin/hwcloud ./cmd/hwcloud`
 
 ### 1. 安装失败：内存不足
 
@@ -412,8 +448,8 @@ echo "0 2 * * * /root/backup-hwcloud.sh" | crontab -
 
 ## 📞 获取帮助
 
-- **GitHub Issues**: https://github.com/qiandali1999/hwcloud-automation/issues
-- **文档**: https://github.com/qiandali1999/hwcloud-automation
+- **GitHub Issues**: https://github.com/wfion/hwcloud-automation/issues
+- **文档**: https://github.com/wfion/hwcloud-automation
 - **更新日志**: 查看 `UI-UPDATE.md`
 
 ## 📄 许可证

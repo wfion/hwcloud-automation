@@ -9,23 +9,24 @@
 在 Ubuntu/Debian/CentOS/Rocky Linux 服务器上执行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/wfion/hwcloud-automation/main/install.sh | sudo bash
 ```
 
 或使用 wget：
 
 ```bash
-wget -qO- https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main/install.sh | sudo bash
+wget -qO- https://raw.githubusercontent.com/wfion/hwcloud-automation/main/install.sh | sudo bash
 ```
 
 > 如果 `raw.githubusercontent.com` 打不开（大陆常见），把地址前面加上
 > `https://gh-proxy.com/`，例如：
-> `curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main/install.sh | sudo bash`
+> `curl -fsSL https://gh-proxy.com/https://raw.githubusercontent.com/wfion/hwcloud-automation/main/install.sh | sudo bash`
 
 **安装脚本会自动完成以下操作：**
 - ✅ 安装所有依赖（Go、Node.js、Python、Playwright、Chromium）
 - ✅ 默认使用大陆镜像下载依赖（Go / Go modules / Node / npm / Playwright / pip）
 - ✅ 克隆项目代码并编译
+- ✅ 创建 `hwcloud` 命令（软链到 `/usr/local/bin/hwcloud`）
 - ✅ 配置 systemd 服务（开机自启）
 - ✅ 启动 Web 控制台（默认端口 8899）
 - ✅ 配置 VNC 服务（用于手动处理验证码）
@@ -34,7 +35,8 @@ wget -qO- https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main
 > 不会再因为版本不一致去 `proxy.golang.org` 下载第二个 Go。镜像对照见
 > [docs/大陆网络镜像.md](./docs/大陆网络镜像.md)。
 
-安装完成后访问 `http://你的服务器IP:8899` 即可使用。
+安装完成后访问 `http://你的服务器IP:8899` 即可使用。安装脚本会把程序软链到
+`/usr/local/bin/hwcloud`，命令行可直接执行 `hwcloud --help`、`hwcloud login` 等命令。
 
 📖 **详细安装指南**：查看 [INSTALL.md](./INSTALL.md)
 
@@ -166,7 +168,7 @@ hwcloud serve --addr :8899
 使用自动化安装脚本，5-15分钟完成所有配置：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/qiandali1999/hwcloud-automation/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/wfion/hwcloud-automation/main/install.sh | sudo bash
 ```
 
 详细安装指南请查看 [INSTALL.md](./INSTALL.md)
