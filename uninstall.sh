@@ -73,6 +73,7 @@ stop_services() {
     local services=(
         "hwcloud-console"
         "hwcloud-camoufox"
+        "hwcloud-novnc"
         "hwcloud-vnc"
         "hwcloud-xvfb"
         "hwcloud-websockify"

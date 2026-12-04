@@ -315,7 +315,10 @@ install_playwright() {
     export npm_config_registry="$NPM_REGISTRY"
     pip3 install --quiet --upgrade pip
     # 版本锁定：playwright 1.61.0 对应 Chromium 1228，与 Go 侧 driver 1.61.1 一致
-    pip3 install --quiet "playwright==${PLAYWRIGHT_PY_VERSION}" "camoufox[geoip]==${CAMOUFOX_VERSION}"
+    pip3 install --quiet \
+        "playwright==${PLAYWRIGHT_PY_VERSION}" \
+        "camoufox[geoip]==${CAMOUFOX_VERSION}" \
+        "websockify==0.13.0"
 
     # Playwright 浏览器默认从 cdn.playwright.dev 下载，大陆经常卡死。
     # 这里改走 npmmirror 的 playwright 镜像，并装到服务实际读取的目录。
@@ -480,6 +483,42 @@ EOF
     success "VNC 配置完成 (端口: 5901, 密码: hwcloud)"
 }
 
+# 配置 noVNC (网页版 VNC)
+setup_novnc() {
+    info "配置 noVNC (网页版 VNC)..."
+
+    if [ -d "$INSTALL_DIR/deploy/novnc" ]; then
+        rm -rf "$INSTALL_DIR/noVNC-1.5.0"
+        cp -a "$INSTALL_DIR/deploy/novnc" "$INSTALL_DIR/noVNC-1.5.0"
+    else
+        warn "未找到 $INSTALL_DIR/deploy/novnc，网页版 VNC 可能无法使用"
+    fi
+
+    cat > /etc/systemd/system/hwcloud-novnc.service << EOF
+[Unit]
+Description=noVNC websockify for hwcloud
+After=hwcloud-vnc.service
+Requires=hwcloud-vnc.service
+
+[Service]
+Type=simple
+Environment=HOME=/root
+Environment=XDG_CACHE_HOME=/root/.cache
+ExecStart=$INSTALL_DIR/venv/bin/python -m websockify --web $INSTALL_DIR/noVNC-1.5.0 6080 127.0.0.1:5901
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    systemctl daemon-reload
+    systemctl enable hwcloud-novnc.service
+    systemctl start hwcloud-novnc.service
+
+    success "noVNC 配置完成 (http://服务器IP:${SERVICE_PORT}/vnc/)"
+}
+
 # 配置 Camoufox (浏览器指纹伪装)
 setup_camoufox() {
     info "配置 Camoufox 服务..."
@@ -583,6 +622,7 @@ check_services() {
     local services=(
         "hwcloud-xvfb"
         "hwcloud-vnc"
+        "hwcloud-novnc"
         "hwcloud-camoufox"
         "hwcloud-console"
     )
@@ -623,6 +663,7 @@ show_completion() {
 🌐 访问地址:
    • Web 控制台: http://${server_ip}:${SERVICE_PORT}
    • VNC 查看器: vnc://${server_ip}:5901 (密码: hwcloud)
+   • 网页版 VNC: http://${server_ip}:${SERVICE_PORT}/vnc/
 
 📋 服务管理命令:
    • 查看状态: systemctl status hwcloud-console
@@ -685,6 +726,7 @@ main() {
 
     setup_xvfb
     setup_vnc
+    setup_novnc
     setup_camoufox
     setup_main_service
 

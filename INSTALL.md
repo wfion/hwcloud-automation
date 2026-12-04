@@ -98,6 +98,7 @@ sudo ./install.sh
 
 - `hwcloud-xvfb.service` - 虚拟显示
 - `hwcloud-vnc.service` - VNC 远程访问
+- `hwcloud-novnc.service` - 网页版 VNC（面板 /vnc/ 使用）
 - `hwcloud-camoufox.service` - 浏览器服务
 - `hwcloud-console.service` - 主控制台服务
 
@@ -338,6 +339,54 @@ sudo systemctl restart hwcloud-console
 ```
 
 新版安装脚本生成的 unit 已自带这两项，重新安装或重新生成服务即可。
+
+### 0.4 点击浏览器登录提示 `noVNC 未运行` / `hwcloud-novnc.service not found`
+
+**原因**: 旧版一键安装脚本没有创建 noVNC/websockify 服务，但面板的浏览器登录依赖
+`127.0.0.1:6080` 的网页版 VNC。
+
+**解决**: 手动补一个 noVNC 服务：
+
+```bash
+# 1. 安装 websockify（venv 里）
+sudo /opt/hwcloud-demo/venv/bin/pip install websockify \
+  -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+# 2. 复制 noVNC 页面（仓库自带 deploy/novnc）
+sudo rm -rf /opt/hwcloud-demo/noVNC-1.5.0
+sudo cp -a /opt/hwcloud-demo/deploy/novnc /opt/hwcloud-demo/noVNC-1.5.0
+
+# 3. 创建 systemd 服务
+sudo tee /etc/systemd/system/hwcloud-novnc.service >/dev/null <<'EOF'
+[Unit]
+Description=noVNC websockify for hwcloud
+After=hwcloud-vnc.service
+Requires=hwcloud-vnc.service
+
+[Service]
+Type=simple
+Environment=HOME=/root
+Environment=XDG_CACHE_HOME=/root/.cache
+ExecStart=/opt/hwcloud-demo/venv/bin/python -m websockify --web /opt/hwcloud-demo/noVNC-1.5.0 6080 127.0.0.1:5901
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now hwcloud-novnc
+sudo systemctl status hwcloud-novnc --no-pager
+```
+
+验证端口：
+
+```bash
+ss -lntp | grep 6080
+```
+
+然后刷新面板，再点「浏览器中登录」。
 
 ### 1. 安装失败：内存不足
 

@@ -1,0 +1,15 @@
+[Unit]
+Description=noVNC websockify for hwcloud
+After=hwcloud-vnc.service
+Requires=hwcloud-vnc.service
+
+[Service]
+Type=simple
+Environment=HOME=/root
+Environment=XDG_CACHE_HOME=/root/.cache
+ExecStart=/opt/hwcloud-demo/venv/bin/python -m websockify --web /opt/hwcloud-demo/noVNC-1.5.0 6080 127.0.0.1:5901
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
