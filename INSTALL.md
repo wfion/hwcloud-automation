@@ -246,7 +246,7 @@ sudo tee /usr/local/bin/hwcloud >/dev/null <<'EOF'
 #!/usr/bin/env bash
 export HWCLOUD_HOME=/opt/hwcloud-demo
 export PLAYWRIGHT_BROWSERS_PATH=/opt/hwcloud-demo/browsers
-export PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node
+export PLAYWRIGHT_NODEJS_PATH="$(command -v node)"
 [ -z "${DISPLAY:-}" ] && [ -e /tmp/.X11-unix/X99 ] && export DISPLAY=:99
 exec /opt/hwcloud-demo/go/bin/hwcloud "$@"
 EOF
@@ -272,7 +272,7 @@ Playwright 会去默认的 `/root/.cache/ms-playwright` 找浏览器，而安装
 
 ```bash
 export PLAYWRIGHT_BROWSERS_PATH=/opt/hwcloud-demo/browsers
-export PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node
+export PLAYWRIGHT_NODEJS_PATH="$(command -v node)"
 export DISPLAY=:99
 hwcloud login
 ```

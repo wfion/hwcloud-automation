@@ -42,6 +42,7 @@ SERVICE_PORT="8899"
 # 两个 Go；大陆网络访问 proxy.golang.org / go.dev 会卡住甚至超时。
 GO_VERSION="1.23.1"
 NODE_VERSION="20.20.2"
+NODE_BIN=""   # 实际 node 可执行文件路径，install_nodejs 检测后填充
 
 # Playwright 版本必须与 go/go.mod 里的 playwright-go v0.6100.0 对齐：
 # Go driver 1.61.1 使用 Chromium revision 1228；
@@ -250,7 +251,8 @@ install_nodejs() {
         local major
         major=$(echo "$current_version" | sed 's/^v//' | cut -d. -f1)
         if [ "${major:-0}" -ge 18 ] 2>/dev/null; then
-            info "Node.js 已安装 (版本: $current_version)"
+            NODE_BIN="$(command -v node)"
+            info "Node.js 已安装 (版本: $current_version，路径: $NODE_BIN)"
             return
         fi
         warn "Node.js $current_version 过旧（需要 >= 18），将升级"
@@ -294,7 +296,10 @@ install_nodejs() {
     tar -C /usr/local --strip-components=1 -xzf /tmp/node.tar.gz
     rm -f /tmp/node.tar.gz
 
-    success "Node.js 安装完成 (版本: $(node -v))"
+    NODE_BIN="/usr/local/bin/node"
+    [ -x "$NODE_BIN" ] || die "Node.js 安装后仍找不到 $NODE_BIN"
+
+    success "Node.js 安装完成 (版本: $("$NODE_BIN" -v)，路径: $NODE_BIN)"
 }
 
 # 安装 Playwright 和浏览器
@@ -398,7 +403,13 @@ else
 fi
 export PLAYWRIGHT_GO_NPM_REGISTRY="$NPM_REGISTRY"
 export NODE_MIRROR="$NODE_DIST_MIRROR"
-export PLAYWRIGHT_NODEJS_PATH="/usr/local/bin/node"
+# 不写死 Node 路径：旧安装可能是 /usr/bin/node，新安装是 /usr/local/bin/node。
+unset PLAYWRIGHT_NODEJS_PATH
+NODE_EXE="\$(command -v node 2>/dev/null || true)"
+[ -n "\$NODE_EXE" ] || NODE_EXE="$NODE_BIN"
+if [ -x "\$NODE_EXE" ]; then
+    export PLAYWRIGHT_NODEJS_PATH="\$NODE_EXE"
+fi
 if [ -z "\${DISPLAY:-}" ] && [ -e /tmp/.X11-unix/X99 ]; then
     export DISPLAY=:99
 fi
@@ -524,7 +535,7 @@ Environment=PLAYWRIGHT_BROWSERS_PATH=$INSTALL_DIR/browsers
 Environment=PLAYWRIGHT_GO_NPM_REGISTRY=$NPM_REGISTRY
 Environment=NODE_MIRROR=$NODE_DIST_MIRROR
 # 复用系统 Node，省掉 playwright-go 再下载一份 Node
-Environment=PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node
+Environment=PLAYWRIGHT_NODEJS_PATH=$NODE_BIN
 ExecStart=$INSTALL_DIR/go/bin/hwcloud serve --addr :$SERVICE_PORT
 Restart=always
 RestartSec=10
