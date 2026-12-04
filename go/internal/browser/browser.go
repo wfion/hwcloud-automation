@@ -5,12 +5,27 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/playwright-community/playwright-go"
 
 	"hwcloud/internal/config"
 	"hwcloud/internal/fsutil"
 )
+
+// systemd 服务不保证设置 HOME；playwright-go 的 getDefaultCacheDirectory
+// 会因此报 "$HOME is not defined"。这里在包初始化时兜底，避免 web 面板登录
+// 或任何浏览器任务因为缺少 HOME 直接失败。Windows 上有自己的用户目录逻辑。
+func init() {
+	if runtime.GOOS == "windows" || os.Getenv("HOME") != "" {
+		return
+	}
+	if h := os.Getenv("HWCLOUD_HOME"); h != "" {
+		_ = os.Setenv("HOME", h)
+		return
+	}
+	_ = os.Setenv("HOME", "/root")
+}
 
 func EnsureDriver() error {
 	if os.Getenv("PLAYWRIGHT_DRIVER_PATH") != "" {

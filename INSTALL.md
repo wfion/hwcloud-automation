@@ -339,6 +339,19 @@ sudo systemctl restart hwcloud-console
 ```
 
 新版安装脚本生成的 unit 已自带这两项，重新安装或重新生成服务即可。
+当前代码还在 `internal/browser` 初始化时做了兜底：即使服务环境漏了 `HOME`，
+也会自动使用 `HWCLOUD_HOME` 或 `/root`，需要重新编译后生效。
+
+如果加了 drop-in 仍然报错，先确认真正运行面板的是哪个服务/进程：
+
+```bash
+systemctl list-units 'hwcloud*' --all
+ps -ef | grep 'hwcloud serve' | grep -v grep
+sudo systemctl show hwcloud-console -p Environment
+```
+
+如果面板不是由 `hwcloud-console` 启动的，把同样的 `home.conf` 加到实际 unit 对应的
+`/etc/systemd/system/<实际服务名>.service.d/home.conf`，再 `daemon-reload` 并重启。
 
 ### 0.4 点击浏览器登录提示 `noVNC 未运行` / `hwcloud-novnc.service not found`
 
