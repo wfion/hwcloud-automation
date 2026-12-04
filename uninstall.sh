@@ -112,7 +112,7 @@ remove_files() {
         warn "程序目录不存在: $INSTALL_DIR"
     fi
 
-    # 删除 install.sh 创建的 hwcloud 命令软链
+    # 删除 install.sh 创建的 hwcloud 命令包装脚本
     if [ -L "/usr/local/bin/hwcloud" ] || [ -f "/usr/local/bin/hwcloud" ]; then
         rm -f /usr/local/bin/hwcloud
         success "已删除命令: /usr/local/bin/hwcloud"

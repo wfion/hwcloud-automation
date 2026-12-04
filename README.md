@@ -26,7 +26,7 @@ wget -qO- https://raw.githubusercontent.com/wfion/hwcloud-automation/main/instal
 - ✅ 安装所有依赖（Go、Node.js、Python、Playwright、Chromium）
 - ✅ 默认使用大陆镜像下载依赖（Go / Go modules / Node / npm / Playwright / pip）
 - ✅ 克隆项目代码并编译
-- ✅ 创建 `hwcloud` 命令（软链到 `/usr/local/bin/hwcloud`）
+- ✅ 创建 `hwcloud` 命令（自动带上 Playwright 浏览器路径）
 - ✅ 配置 systemd 服务（开机自启）
 - ✅ 启动 Web 控制台（默认端口 8899）
 - ✅ 配置 VNC 服务（用于手动处理验证码）
@@ -35,8 +35,8 @@ wget -qO- https://raw.githubusercontent.com/wfion/hwcloud-automation/main/instal
 > 不会再因为版本不一致去 `proxy.golang.org` 下载第二个 Go。镜像对照见
 > [docs/大陆网络镜像.md](./docs/大陆网络镜像.md)。
 
-安装完成后访问 `http://你的服务器IP:8899` 即可使用。安装脚本会把程序软链到
-`/usr/local/bin/hwcloud`，命令行可直接执行 `hwcloud --help`、`hwcloud login` 等命令。
+安装完成后访问 `http://你的服务器IP:8899` 即可使用。安装脚本会创建 `/usr/local/bin/hwcloud`
+命令（内部会设置好 `PLAYWRIGHT_BROWSERS_PATH`），命令行可直接执行 `hwcloud --help`、`hwcloud login` 等命令。
 
 📖 **详细安装指南**：查看 [INSTALL.md](./INSTALL.md)
 

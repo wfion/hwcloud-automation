@@ -132,7 +132,8 @@ http://你的服务器IP:8899
 
 ### 命令行（可选）
 
-安装脚本会把程序软链到 `/usr/local/bin/hwcloud`，安装完成后可直接执行：
+安装脚本会创建 `/usr/local/bin/hwcloud` 命令（包装脚本会自动设置
+`PLAYWRIGHT_BROWSERS_PATH` 等环境变量），安装完成后可直接执行：
 
 ```bash
 hwcloud --help
@@ -240,8 +241,16 @@ sudo systemctl start hwcloud-xvfb hwcloud-vnc hwcloud-camoufox hwcloud-console
 # 先确认文件存在
 ls -l /opt/hwcloud-demo/go/bin/hwcloud
 
-# 创建软链（新版 install.sh 会自动做这一步）
-sudo ln -sfn /opt/hwcloud-demo/go/bin/hwcloud /usr/local/bin/hwcloud
+# 创建命令包装脚本（新版 install.sh 会自动做这一步）
+sudo tee /usr/local/bin/hwcloud >/dev/null <<'EOF'
+#!/usr/bin/env bash
+export HWCLOUD_HOME=/opt/hwcloud-demo
+export PLAYWRIGHT_BROWSERS_PATH=/opt/hwcloud-demo/browsers
+export PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node
+[ -z "${DISPLAY:-}" ] && [ -e /tmp/.X11-unix/X99 ] && export DISPLAY=:99
+exec /opt/hwcloud-demo/go/bin/hwcloud "$@"
+EOF
+sudo chmod +x /usr/local/bin/hwcloud
 
 # 刷新 shell 命令缓存；或者直接重开终端
 hash -r
@@ -251,6 +260,63 @@ hwcloud --help
 
 如果 `ls` 看不到文件，说明安装/编译没有成功，先看安装日志或执行：
 `cd /opt/hwcloud-demo/go && sudo /usr/local/go/bin/go build -o bin/hwcloud ./cmd/hwcloud`
+
+### 0.1 `hwcloud login` 报 `Executable doesn't exist at .../chromium-1228/...`
+
+**原因**: 交互式 SSH 环境没有 systemd 服务里的 `PLAYWRIGHT_BROWSERS_PATH`，
+Playwright 会去默认的 `/root/.cache/ms-playwright` 找浏览器，而安装时浏览器在
+`/opt/hwcloud-demo/browsers`。
+
+**解决**: 用新版安装脚本创建的 `/usr/local/bin/hwcloud` 包装命令（会自动带路径），
+或者临时手动设置：
+
+```bash
+export PLAYWRIGHT_BROWSERS_PATH=/opt/hwcloud-demo/browsers
+export PLAYWRIGHT_NODEJS_PATH=/usr/local/bin/node
+export DISPLAY=:99
+hwcloud login
+```
+
+确认浏览器存在：
+
+```bash
+ls -l /opt/hwcloud-demo/browsers/chromium-1228/chrome-linux64/chrome
+```
+
+如果不存在，按对应 revision 安装（走国内镜像）：
+
+```bash
+cd /opt/hwcloud-demo/go
+sudo -E env \
+  PLAYWRIGHT_BROWSERS_PATH=/opt/hwcloud-demo/browsers \
+  PLAYWRIGHT_GO_NPM_REGISTRY=https://registry.npmmirror.com \
+  NODE_MIRROR=https://mirrors.huaweicloud.com/nodejs \
+  GOPROXY='https://goproxy.cn|https://mirrors.aliyun.com/goproxy/|direct' \
+  /usr/local/go/bin/go run ./third_party/playwright-go/cmd/playwright install chromium
+```
+
+> 另外 `hwcloud login` 是**有头浏览器手动登录**，服务器上必须有 Xvfb 和 VNC：
+> `sudo systemctl start hwcloud-xvfb`，然后用 VNC 连 `服务器IP:5901` 操作。
+> 只想在终端登录可改用 `hwcloud login-pw --account 手机号 --password 密码`。
+
+### 0.2 面板创建管理员/登录后仍然回到登录页
+
+**原因**: 旧代码无条件把面板 Cookie 设成 `Secure`。一键安装后如果用
+`http://服务器IP:8899` 访问，浏览器会拒绝保存 Secure Cookie，于是
+「创建/登录成功」的响应看起来正常，但下一次请求又没有 Cookie，前端重新显示登录页。
+
+**解决**:
+- 用 HTTPS 访问面板（Nginx/Caddy 反向代理）；或
+- 更新到当前代码后重新编译，Cookie 会自动按访问协议选择：
+  HTTP 用 `SameSite=Lax`，HTTPS 用 `SameSite=None; Secure`。
+
+```bash
+cd /opt/hwcloud-demo
+git pull
+cd go
+sudo /usr/local/go/bin/go build -trimpath -ldflags="-s -w" -o bin/hwcloud ./cmd/hwcloud
+sudo systemctl restart hwcloud-console
+```
 
 ### 1. 安装失败：内存不足
 

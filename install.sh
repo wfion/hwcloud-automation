@@ -379,8 +379,32 @@ build_project() {
 
     chmod +x "$INSTALL_DIR/go/bin/hwcloud"
 
-    # 放到 PATH，安装后可以直接执行 hwcloud login / check / serve 等命令
-    ln -sfn "$INSTALL_DIR/go/bin/hwcloud" /usr/local/bin/hwcloud
+    # 安装 hwcloud 命令。
+    # 不能只做软链：交互式 CLI 的 shell 环境没有 systemd 里的
+    # PLAYWRIGHT_BROWSERS_PATH，会去 /root/.cache/ms-playwright 找浏览器，
+    # 报 "Executable doesn't exist at .../chromium-1228/..."。
+    # 这里写一个包装脚本，把所有运行环境都补齐，再 exec 真正的二进制。
+    cat > /usr/local/bin/hwcloud <<WRAPPER
+#!/usr/bin/env bash
+export HWCLOUD_HOME="$INSTALL_DIR"
+# 新版安装把浏览器放在 $INSTALL_DIR/browsers；旧版可能还在
+# /root/.cache/ms-playwright。哪个存在就用哪个，避免 CLI 找不到浏览器。
+if [ -d "$INSTALL_DIR/browsers/chromium-1228" ]; then
+    export PLAYWRIGHT_BROWSERS_PATH="$INSTALL_DIR/browsers"
+elif [ -d "\$HOME/.cache/ms-playwright/chromium-1228" ]; then
+    export PLAYWRIGHT_BROWSERS_PATH="\$HOME/.cache/ms-playwright"
+else
+    export PLAYWRIGHT_BROWSERS_PATH="$INSTALL_DIR/browsers"
+fi
+export PLAYWRIGHT_GO_NPM_REGISTRY="$NPM_REGISTRY"
+export NODE_MIRROR="$NODE_DIST_MIRROR"
+export PLAYWRIGHT_NODEJS_PATH="/usr/local/bin/node"
+if [ -z "\${DISPLAY:-}" ] && [ -e /tmp/.X11-unix/X99 ]; then
+    export DISPLAY=:99
+fi
+exec "$INSTALL_DIR/go/bin/hwcloud" "\$@"
+WRAPPER
+    chmod +x /usr/local/bin/hwcloud
 
     local file_size=$(du -h "$INSTALL_DIR/go/bin/hwcloud" | cut -f1)
     success "程序编译完成 (大小: $file_size)"

@@ -3457,7 +3457,7 @@ func (s *Server) handleAuthSetup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tok := s.auth.issue(req.Username)
-	setCookie(w, tok)
+	setCookie(w, r, tok)
 	svcLog("[auth] 管理员账号已创建: %s（来自 %s）", req.Username, clientIP(r))
 	writeJSON(w, map[string]any{"ok": true, "username": req.Username})
 }
@@ -3486,7 +3486,7 @@ func (s *Server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tok := s.auth.issue(req.Username)
-	setCookie(w, tok)
+	setCookie(w, r, tok)
 	fmt.Printf("[auth] 登录成功: %s（来自 %s）\n", req.Username, clientIP(r))
 	writeJSON(w, map[string]any{"ok": true, "username": req.Username})
 }
@@ -3496,7 +3496,7 @@ func (s *Server) handleAuthLogout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(cookieName); err == nil {
 		s.auth.revoke(c.Value)
 	}
-	name, _, _, _, path, _ := cookieOpts()
+	name, _, _, _, path, _ := cookieOpts(r)
 	http.SetCookie(w, &http.Cookie{
 		Name: name, Value: "", Path: path, MaxAge: -1, HttpOnly: true,
 	})
@@ -3537,8 +3537,8 @@ func (s *Server) handleAuthUsers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"ok": true})
 }
 
-func setCookie(w http.ResponseWriter, tok string) {
-	name, maxAge, httpOnly, secure, path, sameSite := cookieOpts()
+func setCookie(w http.ResponseWriter, r *http.Request, tok string) {
+	name, maxAge, httpOnly, secure, path, sameSite := cookieOpts(r)
 	http.SetCookie(w, &http.Cookie{
 		Name:     name,
 		Value:    tok,
