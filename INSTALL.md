@@ -568,6 +568,16 @@ sudo systemctl restart hwcloud-console
 
 ## 🔒 安全建议
 
+### VNC 访问控制
+
+- 网页版 VNC 走面板反向代理 `/vnc/`，复用面板管理员登录态；没登录面板打不开。
+- 原生 x11vnc 只监听 `127.0.0.1:5901`，不要在云安全组/防火墙里对公网开放 5901。
+- 安装脚本会生成随机 VNC 密码，明文存在
+  `/opt/hwcloud-demo/state/vnc_password.txt`（权限 600），面板 `/api/vnc` 读取后
+  自动填入 noVNC，不需要手动输入。
+- 如果坚持用原生 VNC 客户端，走 SSH 隧道：
+  `ssh -L 5901:127.0.0.1:5901 root@服务器IP`。
+
 ### 1. 修改默认端口
 
 ```bash

@@ -43,6 +43,7 @@ SERVICE_PORT="8899"
 GO_VERSION="1.23.1"
 NODE_VERSION="20.20.2"
 NODE_BIN=""   # 实际 node 可执行文件路径，install_nodejs 检测后填充
+VNC_PASSWORD_VALUE=""   # setup_vnc 生成，setup_vnc/show_completion 共用
 
 # Playwright 版本必须与 go/go.mod 里的 playwright-go v0.6100.0 对齐：
 # Go driver 1.61.1 使用 Chromium revision 1228；
@@ -464,11 +465,23 @@ EOF
 setup_vnc() {
     info "配置 VNC 服务..."
 
-    # 创建 VNC 密码
-    mkdir -p ~/.vnc
-    x11vnc -storepasswd hwcloud ~/.vnc/passwd
+    # 每次安装生成随机 VNC 密码，不再用固定弱密码。
+    # 明文写入 state/vnc_password.txt 供面板 /api/vnc 读取并自动填充 noVNC。
+    if [ -n "${VNC_PASSWORD:-}" ]; then
+        VNC_PASSWORD_VALUE="$VNC_PASSWORD"
+    else
+        VNC_PASSWORD_VALUE="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 16)"
+    fi
+    [ -n "$VNC_PASSWORD_VALUE" ] || die "生成 VNC 密码失败"
 
-    cat > /etc/systemd/system/hwcloud-vnc.service << 'EOF'
+    mkdir -p "$INSTALL_DIR/state" ~/.vnc
+    x11vnc -storepasswd "$VNC_PASSWORD_VALUE" "$INSTALL_DIR/state/x11vnc.pass" >/dev/null
+    chmod 600 "$INSTALL_DIR/state/x11vnc.pass"
+
+    printf '%s\n' "$VNC_PASSWORD_VALUE" > "$INSTALL_DIR/state/vnc_password.txt"
+    chmod 600 "$INSTALL_DIR/state/vnc_password.txt"
+
+    cat > /etc/systemd/system/hwcloud-vnc.service << EOF
 [Unit]
 Description=x11vnc for hwcloud manual captcha solving
 After=hwcloud-xvfb.service
@@ -477,7 +490,8 @@ Requires=hwcloud-xvfb.service
 [Service]
 Type=simple
 Environment=DISPLAY=:99
-ExecStart=/usr/bin/x11vnc -display :99 -forever -shared -rfbauth /root/.vnc/passwd -rfbport 5901
+# -localhost：5901 只监听本机，公网只能经面板 /vnc/ 访问（面板有登录鉴权）
+ExecStart=/usr/bin/x11vnc -display :99 -forever -shared -rfbauth $INSTALL_DIR/state/x11vnc.pass -rfbport 5901 -localhost
 Restart=always
 RestartSec=10
 
@@ -489,7 +503,7 @@ EOF
     systemctl enable hwcloud-vnc.service
     systemctl start hwcloud-vnc.service
 
-    success "VNC 配置完成 (端口: 5901, 密码: hwcloud)"
+    success "VNC 配置完成 (端口: 5901，仅本机监听，密码已写入 state/vnc_password.txt)"
 }
 
 # 配置 noVNC (网页版 VNC)
@@ -671,8 +685,8 @@ show_completion() {
 
 🌐 访问地址:
    • Web 控制台: http://${server_ip}:${SERVICE_PORT}
-   • VNC 查看器: vnc://${server_ip}:5901 (密码: hwcloud)
-   • 网页版 VNC: http://${server_ip}:${SERVICE_PORT}/vnc/
+   • 网页版 VNC: http://${server_ip}:${SERVICE_PORT}/vnc/ （需先登录面板）
+   • 原生 VNC: 127.0.0.1:5901（仅本机，建议 SSH 隧道；密码见 state/vnc_password.txt）
 
 📋 服务管理命令:
    • 查看状态: systemctl status hwcloud-console
